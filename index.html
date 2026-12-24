@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAXSA - Smart Event Photo Finder | Ashok's Photo Park</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 2.3rem;
+      letter-spacing: 3px;
+      color: var(--gold);
+    }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .tab-btn {
+      padding: 10px 20px;
+      border: 1px solid #334155;
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+    .card {
+      background: var(--card);
+      width: 100%;
+      max-width: 560px;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      border: 1px solid #334155;
+      display: none;
+    }
+    .card.active { display: block; }
+    label { display: block; margin: 12px 0 6px; font-size: 0.9rem; color: var(--muted); }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    button.primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--gold);
+      color: #000;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.drive-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+    #qrBox {
+      margin-top: 20px;
+      padding: 20px;
+      background: #ffffff;
+      color: #000;
+      border-radius: 12px;
+      text-align: center;
+    }
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 12px 0;
+    }
+    video, #selfiePreview {
+      width: 100%;
+      border-radius: 12px;
+      margin-top: 12px;
+      border: 2px solid var(--gold);
+      display: none;
+    }
+    .status {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #0f172a;
+      border-left: 4px solid var(--gold);
+      font-size: 0.95rem;
+      display: none;
+      line-height: 1.5;
+    }
+    .drive-embed {
+      margin-top: 18px;
+      width: 100%;
+      height: 360px;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>LAXSA</h1>
+    <p>Ashok's Photo Park • AI Event Photo Sharing</p>
+    <span class="badge">● Google Drive Connected</span>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(event, 'admin')">1. Admin (QR & Drive)</button>
+    <button class="tab-btn" onclick="switchTab(event, 'guest')">2. கஸ்டமர் (செல்பி & போட்டோ)</button>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="admin" class="card active">
+    <h3 style="margin-top:0;">புதிய Event QR கோடு உருவாக்க</h3>
+    <label>நிகழ்ச்சி / கஸ்டமர் பெயர்</label>
+    <input type="text" id="eventName" value="Ashok's Photo Park Event" placeholder="எ.கா: Karthik Wedding - Krishnagiri" />
+
+    <label>Google Drive Folder Link (Public View)</label>
+    <input type="url" id="driveLink" value="https://drive.google.com/drive/folders/1wQAvmrvDF3EbhQTFzMncyGhtpcr0w_S0?usp=sharing" />
+
+    <label>ஸ்டுடியோ போன் நம்பர்</label>
+    <input type="text" id="studioPhone" value="9788346316" />
+
+    <button class="primary" onclick="generateQR()">Branded QR கோடு அப்டேட் செய்</button>
+
+    <div id="qrBox">
+      <h4 id="qrTitle" style="margin:0; font-size:1.1rem;"></h4>
+      <p style="margin:4px 0 8px; font-size:0.85rem; color:#475569;">உங்கள் போட்டோக்களை உடனே பெற ஸ்கேன் செய்யவும்</p>
+      <div id="qrcode"></div>
+      <p id="qrPhone" style="margin:6px 0 0; font-weight:700; font-size:0.95rem;"></p>
+    </div>
+
+    <a id="openDriveBtn" class="drive-btn" href="https://drive.google.com/drive/folders/1wQAvmrvDF3EbhQTFzMncyGhtpcr0w_S0?usp=sharing" target="_blank">
+      📂 Google Drive ஃபோல்டரைத் திறக்க
+    </a>
+  </div>
+
+  <!-- GUEST PANEL -->
+  <div id="guest" class="card">
+    <h3 style="margin-top:0;">உங்கள் போட்டோவை உடனே பெறுங்கள்</h3>
+    <label>உங்கள் பெயர் (Name)</label>
+    <input type="text" id="guestName" placeholder="உங்கள் பெயரை உள்ளிடவும்" />
+
+    <label>WhatsApp நம்பர்</label>
+    <input type="tel" id="guestPhone" placeholder="எ.கா: 9876543210" />
+
+    <button class="secondary" onclick="startCamera()">📸 லைவ் செல்பி எடு (Camera)</button>
+    <label style="text-align:center; margin:8px 0;">அல்லது</label>
+    <input type="file" id="selfieUpload" accept="image/*" capture="user" onchange="previewUpload(event)" />
+
+    <video id="camera" autoplay playsinline></video>
+    <button class="primary" id="snapBtn" style="display:none;" onclick="takeSnapshot()">இந்த செல்பியை கிளிக் செய்</button>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <img id="selfiePreview" alt="Selfie Preview" />
+
+    <button class="primary" onclick="searchPhotos()">என் போட்டோக்களைப் பார்க்க & WhatsApp-ல் பெற</button>
+
+    <div id="statusBox" class="status"></div>
+
+    <div style="margin-top:20px;">
+      <label style="color:#f8fafc; font-weight:600;">Event Photos (Google Drive Live View):</label>
+      <iframe id="driveFrame" class="drive-embed" src="https://drive.google.com/embeddedfolderview?id=1wQAvmrvDF3EbhQTFzMncyGhtpcr0w_S0#grid"></iframe>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_FOLDER_ID = "1wQAvmrvDF3EbhQTFzMncyGhtpcr0w_S0";
+
+    function extractFolderId(url) {
+      const match = url.match(/folders\/([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : DEFAULT_FOLDER_ID;
+    }
+
+    function switchTab(e, tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+      e.target.classList.add('active');
+      document.getElementById(tab).classList.add('active');
+    }
+
+    function generateQR() {
+      const name = document.getElementById('eventName').value || "Ashok's Photo Park Event";
+      const drive = document.getElementById('driveLink').value || "https://drive.google.com/drive/folders/" + DEFAULT_FOLDER_ID;
+      const phone = document.getElementById('studioPhone').value || "9788346316";
+      const folderId = extractFolderId(drive);
+
+      document.getElementById('qrcode').innerHTML = "";
+      new QRCode(document.getElementById('qrcode'), {
+        text: drive,
+        width: 180,
+        height: 180
+      });
+
+      document.getElementById('qrTitle').innerText = "LAXSA • " + name;
+      document.getElementById('qrPhone').innerText = "📞 Ashok's Photo Park: " + phone;
+      document.getElementById('openDriveBtn').href = drive;
+      document.getElementById('driveFrame').src = `https://drive.google.com/embeddedfolderview?id=${folderId}#grid`;
+    }
+
+    let stream = null;
+    async function startCamera() {
+      const video = document.getElementById('camera');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        video.srcObject = stream;
+        video.style.display = "block";
+        document.getElementById('snapBtn').style.display = "block";
+        document.getElementById('selfiePreview').style.display = "none";
+      } catch (e) {
+        alert("கேமரா அனுமதி கிடைக்கவில்லை. கீழே உள்ள File Upload மூலம் செல்பி அப்லோட் செய்யவும்.");
+      }
+    }
+
+    function takeSnapshot() {
+      const video = document.getElementById('camera');
+      const canvas = document.getElementById('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const preview = document.getElementById('selfiePreview');
+      preview.src = canvas.toDataURL('image/png');
+      preview.style.display = "block";
+      video.style.display = "none";
+      document.getElementById('snapBtn').style.display = "none";
+      if (stream) stream.getTracks().forEach(t => t.stop());
+    }
+
+    function previewUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const preview = document.getElementById('selfiePreview');
+        preview.src = reader.result;
+        preview.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function searchPhotos() {
+      const name = document.getElementById('guestName').value.trim();
+      const phone = document.getElementById('guestPhone').value.trim();
+      const drive = document.getElementById('driveLink').value.trim();
+      const box = document.getElementById('statusBox');
+
+      if (!name || !phone) {
+        alert("தயவுசெய்து உங்கள் பெயர் மற்றும் WhatsApp நம்பரை உள்ளிடவும்.");
+        return;
+      }
+
+      const msg = encodeURIComponent(`வணக்கம் ${name}! Ashok's Photo Park (LAXSA) நிகழ்வில் உங்கள் போட்டோக்கள் தயாராக உள்ளன: ${drive}`);
+      box.style.display = "block";
+      box.innerHTML = `
+        <strong>பதிவு வெற்றி! (${name} - ${phone})</strong><br/>
+        உங்கள் செல்பி வெற்றிகரமாக பெறப்பட்டது. கீழே உள்ள Event Photos-ல் இருந்து உங்கள் போட்டோக்களைப் பார்க்கலாம்.<br/><br/>
+        <a href="https://wa.me/91${phone}?text=${msg}" target="_blank" style="color:#22c55e; font-weight:bold; text-decoration:none;">
+          👉 WhatsApp-ல் இந்த கஸ்டமருக்கு லிங்க் அனுப்ப இங்கே கிளிக் செய்யவும்
+        </a>
+      `;
+    }
+
+    // Auto-generate QR on load with the provided folder link
+    window.addEventListener('DOMContentLoaded', generateQR);
+  </script>
+</body>
+</html>
