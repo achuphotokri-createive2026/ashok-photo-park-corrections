@@ -1,13 +1,6 @@
-[
-  {
-    "name": "0K4A6214.JPG",
-    "url": "./events/shalini-photos/photos/0K4A6214.JPG",
-    "descriptors": [
-      [
-        -0.18519963324069977,
-        0.08302456140518188
-      ]
-    ],
-    "dressHist": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-  }
-]
+if (indexedPhotos.length === 0) {
+  status.classList.remove("warn");
+  status.innerText =
+    "இந்த நிகழ்ச்சியின் போட்டோக்கள் இன்னும் Sync ஆகவில்லை. கவுண்டரில் போட்டோக்கள் Sync ஆனதும் மீண்டும் செல்பி எடுத்து Download செய்யவும்.";
+  return;
+}
