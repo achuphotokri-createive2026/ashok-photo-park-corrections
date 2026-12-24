@@ -1,529 +1,63 @@
-<!DOCTYPE html>
-<html lang="ta">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAXSA - Event Photo Finder | Ashok's Photo Park</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --gold: #f59e0b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --green: #22c55e;
-      --danger: #ef4444;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      min-height: 100vh;
-    }
-    header { text-align: center; margin-bottom: 18px; }
-    header h1 { margin: 0; font-size: 2.2rem; letter-spacing: 3px; color: var(--gold); }
-    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
-    .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; justify-content: center; }
-    .tab-btn {
-      padding: 10px 18px; border: 1px solid #334155; background: var(--card);
-      color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 600;
-    }
-    .tab-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
-    .card {
-      background: var(--card); width: 100%; max-width: 680px; padding: 24px;
-      border-radius: 16px; border: 1px solid #334155; display: none;
-    }
-    .card.active { display: block; }
-    label { display: block; margin: 12px 0 6px; font-size: 0.9rem; color: var(--muted); }
-    input {
-      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #475569;
-      background: #0f172a; color: var(--text); font-size: 0.98rem;
-    }
-    button.primary {
-      width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 8px;
-      background: var(--gold); color: #000; font-size: 1rem; font-weight: 700; cursor: pointer;
-    }
-    button.secondary {
-      width: 100%; margin-top: 10px; padding: 11px; border: 1px solid var(--accent);
-      border-radius: 8px; background: transparent; color: var(--accent); font-weight: 600; cursor: pointer;
-    }
-    .qr-wrap {
-      margin-top: 18px; padding: 18px; background: #fff; color: #0f172a;
-      border-radius: 12px; text-align: center;
-    }
-    #qrCanvas { display: block; margin: 10px auto; border-radius: 8px; }
-    .qr-hidden { display: none; }
-    video, #selfiePreview {
-      width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px;
-      margin-top: 12px; border: 2px solid var(--gold); display: none;
-    }
-    .status {
-      margin-top: 14px; padding: 12px; border-radius: 8px; background: #0f172a;
-      border-left: 4px solid var(--gold); font-size: 0.92rem; display: none; line-height: 1.5;
-    }
-    .status.warn { border-left-color: var(--danger); }
-    .gallery {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 12px; margin-top: 14px;
-    }
-    .photo-tile {
-      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-      padding: 8px; text-align: center;
-    }
-    .photo-tile img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
-    .photo-tile .score { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
-    .photo-tile a {
-      display: inline-block; margin-top: 6px; color: var(--green);
-      font-size: 0.85rem; font-weight: 700; text-decoration: none;
-    }
-    .guest-footer {
-      margin-top: 18px; text-align: center; color: var(--muted); font-size: 0.85rem;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>LAXSA</h1>
-    <p id="headerSubtitle">Ashok's Photo Park • Branded QR & AI Face Match</p>
-  </header>
+node -e '
+const fs = require("fs");
+const p = "index.html";
+let html = fs.readFileSync(p, "utf8");
 
-  <div class="tabs" id="tabsBar">
-    <button class="tab-btn active" onclick="switchTab(event, 'admin')">1. Admin (Logo QR & Photos)</button>
-    <button class="tab-btn" onclick="switchTab(event, 'guest')">2. கஸ்டமர் (Selfie AI Match)</button>
-  </div>
+const replacement = `async function matchSelfieWithEventPhotos(selfieDescriptor, selfieDressHex, eventSlug = "shalini-photos") {
+  const statusEl = document.getElementById("matchStatus") || document.getElementById("resultStatus");
+  const resultsEl = document.getElementById("matchResults") || document.getElementById("matchedPhotos");
+  const indexedPhotos = Array.isArray(window.indexedEventPhotos) ? window.indexedEventPhotos : [];
 
-  <!-- ADMIN -->
-  <div id="admin" class="card active">
-    <h3 style="margin-top:0;">Guest-Only QR கோடு (நடுவில் லோகோ)</h3>
-    <label>நிகழ்ச்சி / கஸ்டமர் பெயர்</label>
-    <input type="text" id="eventName" value="LAKSHANA BIRTHDAY" />
+  if (!indexedPhotos.length) {
+    if (statusEl) statusEl.textContent = "இந்த நிகழ்ச்சியின் போட்டோக்கள் இன்னும் Sync ஆகவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து முயற்சிக்கவும்.";
+    if (resultsEl) resultsEl.innerHTML = "";
+    return [];
+  }
 
-    <label>Base Site URL (GitHub Pages)</label>
-    <input type="url" id="baseUrl" value="https://achuphotokri-createive2026.github.io/ashok-photo-park-corrections/" />
-
-    <label>Google Drive Folder Link (உள் குறிப்புக்கு மட்டும் — கஸ்டமருக்குக் காட்டப்படாது)</label>
-    <input type="url" id="driveLink" value="https://drive.google.com/drive/folders/1wQAvmrvDF3EbhQTFzMncyGhtpcr0w_S0?usp=sharing" />
-
-    <label>ஸ்டுடியோ போன் நம்பர்</label>
-    <input type="text" id="studioPhone" value="9788346316" />
-
-    <label>QR நடுவில் வைக்க லோகோ படம் (விருப்பம்)</label>
-    <input type="file" id="logoFile" accept="image/*" onchange="handleLogoUpload(event)" />
-
-    <button class="primary" onclick="renderBrandedQR()">Guest-Only Logo QR உருவாக்கு</button>
-
-    <div class="qr-wrap">
-      <div id="qrTitle" style="font-weight:700; font-size:1.05rem;"></div>
-      <div id="qrHidden" class="qr-hidden"></div>
-      <canvas id="qrCanvas" width="240" height="240"></canvas>
-      <div id="qrLinkText" style="font-size:0.72rem; word-break:break-all; color:#475569; margin-bottom:6px;"></div>
-      <div id="qrPhone" style="font-weight:700; font-size:0.92rem;"></div>
-      <button class="secondary" style="color:#0f172a; border-color:#0f172a;" onclick="downloadQR()">QR PNG டவுன்லோட்</button>
-    </div>
-
-    <label style="margin-top:18px;">Event போட்டோக்களை Index செய்யவும் (Face + Dress Color)</label>
-    <input type="file" id="eventPhotosInput" accept="image/*" multiple onchange="indexEventPhotos(event)" />
-    <div id="indexStatus" class="status" style="display:block;">AI மாதிரிகள் லோட் ஆகின்றன...</div>
-    <button class="secondary" onclick="exportFaceIndexJSON()">Face Index JSON டவுன்லோட் (face-index.json)</button>
-  </div>
-
-  <!-- GUEST -->
-  <div id="guest" class="card">
-    <h3 id="guestEventTitle" style="margin-top:0;">செல்பி எடுத்து உங்கள் போட்டோக்களை மட்டும் பெறுங்கள்</h3>
-    <label>உங்கள் பெயர்</label>
-    <input type="text" id="guestName" placeholder="உங்கள் பெயர்" />
-
-    <label>WhatsApp நம்பர்</label>
-    <input type="tel" id="guestPhone" placeholder="9876543210" />
-
-    <button class="secondary" onclick="startCamera()">📸 லைவ் செல்பி எடு</button>
-    <input type="file" id="selfieUpload" accept="image/*" capture="user" onchange="previewUpload(event)" style="margin-top:8px;" />
-
-    <video id="camera" autoplay playsinline></video>
-    <button class="primary" id="snapBtn" style="display:none;" onclick="takeSnapshot()">செல்பி கிளிக் செய்</button>
-    <canvas id="canvas" style="display:none;"></canvas>
-    <img id="selfiePreview" alt="Selfie" />
-
-    <button class="primary" onclick="matchSelfieWithEventPhotos()">🔍 என் முகத்திற்குப் பொருந்தும் போட்டோக்களைத் தேடு</button>
-    <div id="matchStatus" class="status"></div>
-    <div id="matchedGallery" class="gallery"></div>
-    <div id="waBox" class="status"></div>
-
-    <div class="guest-footer" id="guestFooter">
-      Ashok's Photo Park • 📞 <span id="footerPhone">9788346316</span>
-    </div>
-  </div>
-
-  <script>
-    const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
-    const FACE_THRESHOLD = 0.58;
-    let modelsReady = false;
-    let uploadedLogoImg = null;
-    let indexedPhotos = []; // { name, url, descriptors, dressHist }
-    let stream = null;
-
-    const params = new URLSearchParams(window.location.search);
-    const isGuestMode = params.get('mode') === 'guest';
-    const queryEvent = params.get('event');
-    const queryPhone = params.get('phone');
-    const queryDrive = params.get('drive');
-
-    function switchTab(e, tab) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
-      e.target.classList.add('active');
-      document.getElementById(tab).classList.add('active');
-    }
-
-    function buildGuestUrl() {
-      const base = (document.getElementById('baseUrl').value || (window.location.origin + window.location.pathname)).trim();
-      const eventName = (document.getElementById('eventName').value || "Ashok's Photo Park Event").trim();
-      const phone = (document.getElementById('studioPhone').value || "9788346316").trim();
-      const drive = (document.getElementById('driveLink').value || "").trim();
-      const sep = base.includes('?') ? '&' : '?';
-      return `${base}${sep}mode=guest&event=${encodeURIComponent(eventName)}&phone=${encodeURIComponent(phone)}&drive=${encodeURIComponent(drive)}`;
-    }
-
-    function handleLogoUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => { uploadedLogoImg = img; renderBrandedQR(); };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function renderBrandedQR() {
-      const eventName = document.getElementById('eventName').value || "Ashok's Photo Park";
-      const phone = document.getElementById('studioPhone').value || "9788346316";
-      const guestUrl = buildGuestUrl();
-
-      const hidden = document.getElementById('qrHidden');
-      hidden.innerHTML = "";
-      new QRCode(hidden, {
-        text: guestUrl,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.H
-      });
-
-      setTimeout(() => {
-        const srcCanvas = hidden.querySelector('canvas');
-        const outCanvas = document.getElementById('qrCanvas');
-        const ctx = outCanvas.getContext('2d');
-        ctx.clearRect(0, 0, outCanvas.width, outCanvas.height);
-        if (srcCanvas) ctx.drawImage(srcCanvas, 0, 0, 240, 240);
-
-        const cx = 120, cy = 120, r = 28;
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (uploadedLogoImg) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(uploadedLogoImg, cx - r, cy - r, r * 2, r * 2);
-          ctx.restore();
-        } else {
-          ctx.fillStyle = "#0f172a";
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#f59e0b";
-          ctx.font = "bold 20px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("AP", cx, cy);
+  const matches = indexedPhotos
+    .map((item) => {
+      let score = 0;
+      if (selfieDescriptor && Array.isArray(item.descriptor) && item.descriptor.length === selfieDescriptor.length) {
+        let sumSq = 0;
+        for (let i = 0; i < selfieDescriptor.length; i++) {
+          const d = selfieDescriptor[i] - item.descriptor[i];
+          sumSq += d * d;
         }
-
-        document.getElementById('qrTitle').innerText = "LAXSA • " + eventName;
-        document.getElementById('qrLinkText').innerText = guestUrl;
-        document.getElementById('qrPhone').innerText = "📞 Ashok's Photo Park: " + phone;
-      }, 80);
-    }
-
-    function downloadQR() {
-      const link = document.createElement('a');
-      link.download = 'LAXSA_Guest_Logo_QR.png';
-      link.href = document.getElementById('qrCanvas').toDataURL('image/png');
-      link.click();
-    }
-
-    function computeDressColorHist(img) {
-      const c = document.createElement('canvas');
-      c.width = 48; c.height = 48;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, 48, 48);
-      const data = ctx.getImageData(0, 24, 48, 24).data;
-      const bins = new Array(12).fill(0);
-      let count = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i], g = data[i + 1], b = data[i + 2];
-        const idx = ((r >> 6) * 9 + (g >> 6) * 3 + (b >> 6)) % 12;
-        bins[idx] += 1;
-        count += 1;
+        const dist = Math.sqrt(sumSq);
+        score = Math.max(0, 1 - dist / 0.75);
       }
-      return bins.map(v => Number((v / (count || 1)).toFixed(4)));
-    }
+      return { ...item, score };
+    })
+    .filter((m) => m.score >= 0.35)
+    .sort((a, b) => b.score - a.score);
 
-    function histSimilarity(a, b) {
-      if (!a || !b || a.length !== b.length) return 0;
-      let sum = 0;
-      for (let i = 0; i < a.length; i++) sum += Math.min(a[i], b[i]);
-      return sum;
-    }
+  if (!matches.length) {
+    if (statusEl) statusEl.textContent = "பொருந்தும் போட்டோக்கள் எதுவும் கிடைக்கவில்லை. வேறு கோணத்தில் செல்பி எடுத்து முயற்சிக்கவும்.";
+    if (resultsEl) resultsEl.innerHTML = "";
+    return [];
+  }
 
-    async function loadSharedFaceIndex() {
-      const eventSlug = (params.get('event') || '')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
+  if (statusEl) statusEl.textContent = matches.length + " போட்டோக்கள் பொருந்தியுள்ளன.";
+  if (resultsEl) {
+    resultsEl.innerHTML = matches.map((m, idx) => {
+      const url = m.downloadUrl || m.url || ("events/" + eventSlug + "/photos/" + (m.file || ("photo_" + (idx + 1) + ".jpg")));
+      const name = m.file || ("photo_" + (idx + 1) + ".jpg");
+      return "<div class=\"photo-card\"><img src=\"" + url + "\" alt=\"" + name + "\" loading=\"lazy\" /><a class=\"download-btn\" href=\"" + url + "\" download=\"" + name + "\">Download</a></div>";
+    }).join("");
+  }
+  return matches;
+}`;
 
-      const candidates = eventSlug
-        ? [`./events/${eventSlug}/face-index.json`, './face-index.json']
-        : ['./face-index.json'];
-
-      for (const url of candidates) {
-        try {
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) continue;
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            indexedPhotos = data;
-            return true;
-          }
-        } catch (_) {
-          // Fallback to local/device index
-        }
-      }
-      return false;
-    }
-
-    async function loadModels() {
-      const status = document.getElementById('indexStatus');
-      try {
-        await Promise.all([
-          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-        modelsReady = true;
-        if (status) status.innerText = "✅ AI Face Models தயார்! Event போட்டோக்களைத் தேர்ந்தெடுக்கலாம்.";
-      } catch (err) {
-        if (status) status.innerText = "⚠️ AI மாதிரி லோட் ஆகவில்லை (இணைய இணைப்பைச் சரிபார்க்கவும்).";
-      }
-    }
-
-    async function indexEventPhotos(e) {
-      if (!modelsReady) await loadModels();
-      const files = Array.from(e.target.files || []);
-      const status = document.getElementById('indexStatus');
-      indexedPhotos = [];
-      status.innerText = `⏳ ${files.length} போட்டோக்களில் முகங்கள் & உடை நிறம் ஸ்கேன் ஆகின்றன...`;
-
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const url = URL.createObjectURL(file);
-        const img = await loadImage(url);
-        const detections = await faceapi
-          .detectAllFaces(img)
-          .withFaceLandmarks()
-          .withFaceDescriptors();
-        const descriptors = detections.map(d => Array.from(d.descriptor));
-        const dressHist = computeDressColorHist(img);
-        indexedPhotos.push({ name: file.name, url, descriptors, dressHist });
-        status.innerText = `⏳ ஸ்கேன் ஆனவை: ${i + 1} / ${files.length}`;
-      }
-      status.innerText = `✅ முடிந்தது! ${indexedPhotos.length} போட்டோக்கள் Face + Dress Match-க்குத் தயார்.`;
-    }
-
-    function exportFaceIndexJSON() {
-      const eventSlug = (document.getElementById('eventName').value || 'event')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const payload = indexedPhotos.map(p => ({
-        name: p.name,
-        url: `./events/${eventSlug}/photos/${p.name}`,
-        descriptors: p.descriptors,
-        dressHist: p.dressHist
-      }));
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'face-index.json';
-      a.click();
-    }
-
-    function loadImage(src) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = src;
-      });
-    }
-
-    async function startCamera() {
-      const video = document.getElementById('camera');
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-        video.srcObject = stream;
-        video.style.display = "block";
-        document.getElementById('snapBtn').style.display = "block";
-        document.getElementById('selfiePreview').style.display = "none";
-      } catch {
-        alert("கேமரா அனுமதி கிடைக்கவில்லை; File Upload மூலம் செல்பி அப்லோட் செய்யவும்.");
-      }
-    }
-
-    function takeSnapshot() {
-      const video = document.getElementById('camera');
-      const canvas = document.getElementById('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-      const preview = document.getElementById('selfiePreview');
-      preview.src = canvas.toDataURL('image/png');
-      preview.style.display = "block";
-      video.style.display = "none";
-      document.getElementById('snapBtn').style.display = "none";
-      if (stream) stream.getTracks().forEach(t => t.stop());
-    }
-
-    function previewUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const preview = document.getElementById('selfiePreview');
-        preview.src = reader.result;
-        preview.style.display = "block";
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function matchSelfieWithEventPhotos() {
-      const name = document.getElementById('guestName').value.trim();
-      const phone = document.getElementById('guestPhone').value.trim();
-      const studioPhone = (queryPhone || document.getElementById('studioPhone').value || "9788346316").trim();
-      const drive = (queryDrive || document.getElementById('driveLink').value || "").trim();
-      const preview = document.getElementById('selfiePreview');
-      const status = document.getElementById('matchStatus');
-      const gallery = document.getElementById('matchedGallery');
-      const waBox = document.getElementById('waBox');
-
-      if (!name || !phone) {
-        alert("பெயர் மற்றும் WhatsApp நம்பரை உள்ளிடவும்.");
-        return;
-      }
-      if (!preview.src || preview.style.display === "none") {
-        alert("முதலில் செல்பி எடுக்கவும் அல்லது அப்லோட் செய்யவும்.");
-        return;
-      }
-      if (!modelsReady) await loadModels();
-      if (indexedPhotos.length === 0) await loadSharedFaceIndex();
-
-      gallery.innerHTML = "";
-      status.style.display = "block";
-      status.classList.remove("warn");
-
-      if (indexedPhotos.length === 0) {
-        status.classList.add("warn");
-        status.innerText = `⚠️ இந்த லிங்க்கில் Event Face Index இன்னும் தயாராகவில்லை. உங்கள் போட்டோக்களைப் பெற Ashok's Photo Park (${studioPhone}) WhatsApp-ல் தொடர்பு கொள்ளவும்.`;
-      } else {
-        status.innerText = "🔎 உங்கள் செல்பி (முகம் + உடை நிறம்) Event போட்டோக்களுடன் ஒப்பிடப்படுகிறது...";
-        const selfieImg = await loadImage(preview.src);
-        const selfieDetection = await faceapi
-          .detectSingleFace(selfieImg)
-          .withFaceLandmarks()
-          .withFaceDescriptor();
-
-        if (!selfieDetection) {
-          status.classList.add("warn");
-          status.innerText = "❌ செல்பியில் முகம் தெளிவாகத் தெரியவில்லை. வெளிச்சத்தில் மீண்டும் செல்பி எடுக்கவும்.";
-        } else {
-          const selfieDressHist = computeDressColorHist(selfieImg);
-          const scored = [];
-
-          for (const p of indexedPhotos) {
-            let bestDist = 999;
-            for (const desc of (p.descriptors || [])) {
-              const d = faceapi.euclideanDistance(selfieDetection.descriptor, new Float32Array(desc));
-              if (d < bestDist) bestDist = d;
-            }
-            const dressSim = histSimilarity(selfieDressHist, p.dressHist);
-            if (bestDist <= FACE_THRESHOLD) {
-              const matchPct = Math.max(0, Math.min(99, Math.round((1 - bestDist) * 100 + dressSim * 8)));
-              scored.push({ ...p, bestDist, matchPct });
-            }
-          }
-
-          scored.sort((a, b) => a.bestDist - b.bestDist);
-
-          if (scored.length === 0) {
-            status.classList.add("warn");
-            status.innerText = `😕 ${name}, உங்கள் முகத்துடன் பொருந்தும் போட்டோக்கள் கிடைக்கவில்லை. Ashok's Photo Park (${studioPhone}) WhatsApp-ல் தொடர்பு கொள்ளவும்.`;
-          } else {
-            status.innerText = `🎉 ${name}, உங்கள் முகத்துடன் பொருந்தும் ${scored.length} போட்டோக்கள் கிடைத்துள்ளன!`;
-            scored.forEach(m => {
-              const tile = document.createElement('div');
-              tile.className = 'photo-tile';
-              tile.innerHTML = `
-                <img src="${m.url}" alt="${m.name}" />
-                <div class="score">Match: ${m.matchPct}%</div>
-                <a href="${m.url}" download="${m.name}">⬇ Download</a>
-              `;
-              gallery.appendChild(tile);
-            });
-          }
-        }
-      }
-
-      const msg = encodeURIComponent(
-        `வணக்கம் Ashok's Photo Park! என் பெயர் ${name} (WhatsApp: ${phone}). ${queryEvent || "Event"} போட்டோக்களைப் பகிரவும்.${drive ? " Folder: " + drive : ""}`
-      );
-      waBox.style.display = "block";
-      waBox.innerHTML = `<a href="https://wa.me/91${studioPhone}?text=${msg}" target="_blank" style="color:#22c55e; font-weight:700; text-decoration:none;">👉 ஸ்டுடியோ WhatsApp-ல் போட்டோ கேட்க இங்கே கிளிக் செய்யவும்</a>`;
-    }
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (isGuestMode) {
-        document.getElementById('tabsBar').style.display = 'none';
-        document.getElementById('admin').classList.remove('active');
-        document.getElementById('admin').style.display = 'none';
-        document.getElementById('guest').classList.add('active');
-        document.getElementById('guest').style.display = 'block';
-        if (queryEvent) {
-          document.getElementById('headerSubtitle').innerText = `Ashok's Photo Park • ${queryEvent}`;
-          document.getElementById('guestEventTitle').innerText = `${queryEvent} — செல்பி எடுத்து உங்கள் போட்டோக்களைப் பெறுங்கள்`;
-        }
-        if (queryPhone) {
-          document.getElementById('footerPhone').innerText = queryPhone;
-        }
-        await loadSharedFaceIndex();
-      } else {
-        renderBrandedQR();
-      }
-      loadModels();
-    });
-  </script>
-</body>
-</html>
+const fnRegex = /async function matchSelfieWithEventPhotos\([\s\S]*?\n\}/;
+if (!fnRegex.test(html)) {
+  console.error("matchSelfieWithEventPhotos() not found in index.html");
+  process.exit(1);
+}
+html = html.replace(fnRegex, replacement);
+html = html.replace(/https:\/\/wa\.me\/[^\s"'\`<>]+/g, "#");
+fs.writeFileSync(p, html, "utf8");
+console.log("Updated matchSelfieWithEventPhotos() in index.html");
+'
+git add index.html events/shalini-photos/face-index.json
+git commit -m "Use direct photo download in matchSelfieWithEventPhotos and remove WhatsApp fallback"
+git push origin main
