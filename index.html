@@ -24,3 +24,23 @@ async function loadSharedFaceIndex() {
   }
   return false;
 }
+window.addEventListener('DOMContentLoaded', async () => {
+  if (isGuestMode) {
+    document.getElementById('tabsBar').style.display = 'none';
+    document.getElementById('admin').classList.remove('active');
+    document.getElementById('admin').style.display = 'none';
+    document.getElementById('guest').classList.add('active');
+    document.getElementById('guest').style.display = 'block';
+    if (queryEvent) {
+      document.getElementById('headerSubtitle').innerText = `Ashok's Photo Park • ${queryEvent}`;
+      document.getElementById('guestEventTitle').innerText = `${queryEvent} — செல்பி எடுத்து உங்கள் போட்டோக்களைப் பெறுங்கள்`;
+    }
+    if (queryPhone) {
+      document.getElementById('footerPhone').innerText = queryPhone;
+    }
+    await loadSharedFaceIndex();
+  } else {
+    renderBrandedQR();
+  }
+  loadModels();
+});
